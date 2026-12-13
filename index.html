@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MindForge — Read Any Book, Play Every Page</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#efe6d2;--paper:#fbf6ea;--ink:#2a2019;--mut:#7a6a58;--acc:#8c2f39;--gold:#c9973a;--line:#dccfb4;--card:#f7f0e0}
+[data-t=sepia]{--bg:#d9c9a6;--paper:#f1e4c3;--card:#ead9b0;--line:#c9b68a}
+[data-t=night]{--bg:#12100d;--paper:#1c1914;--ink:#e6dccb;--mut:#9b8f7c;--card:#221e18;--line:#3a3328;--acc:#e0707a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Lora,Georgia,serif}
+button,select{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+#home{font:900 22px 'Playfair Display',serif;color:var(--acc);cursor:pointer;margin-right:auto}
+#xp{font-size:13px;color:var(--mut)}
+.ib{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.view{max-width:980px;margin:0 auto;padding:24px 18px 90px}
+.hero{text-align:center;padding:22px 0}
+h1{font:900 clamp(28px,5vw,46px)/1.1 'Playfair Display',serif;margin:0 0 12px}h1 em{color:var(--acc)}
+.hero p{color:var(--mut);max-width:560px;margin:0 auto 20px;line-height:1.6}
+#drop{display:block;border:2px dashed var(--gold);border-radius:14px;padding:26px;background:var(--card);cursor:pointer;max-width:560px;margin:auto}
+#drop.over{background:var(--paper);border-color:var(--acc)}#drop b{color:var(--acc)}
+#resume{margin:22px 0 0}
+.res{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--gold);border-radius:12px;padding:14px 18px;background:var(--card)}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:22px;margin-top:26px}
+.bk{display:flex;flex-direction:column;gap:8px}
+.cover{aspect-ratio:2/3;border-radius:4px 10px 10px 4px;padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;color:#f6ead0;box-shadow:-5px 0 0 rgba(0,0,0,.25) inset,0 8px 18px rgba(0,0,0,.28);cursor:pointer;transition:transform .2s}
+.cover:hover{transform:translateY(-5px) rotate(-1deg)}
+.cover b{font:700 17px/1.25 'Playfair Display',serif;overflow:hidden}.cover span{font-size:12px;opacity:.8}
+.cover i{height:2px;background:var(--gold);width:40%}
+.meter{height:5px;background:var(--line);border-radius:5px;overflow:hidden}.meter div{height:100%;background:var(--gold)}
+.mini{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.mini a{cursor:pointer;color:var(--acc)}
+.top{display:flex;align-items:center;gap:12px;font-size:14px}.top b{flex:1;font-family:'Playfair Display',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barw{height:4px;background:var(--line);border-radius:4px;margin:10px 0 18px;overflow:hidden}#bar{height:100%;background:var(--acc);transition:width .4s}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:clamp(22px,5vw,56px);box-shadow:0 10px 30px rgba(0,0,0,.18);min-height:55vh;line-height:1.85;font-size:var(--fs,21px)}
+.page p{margin:0 0 1.1em;text-align:justify;hyphens:auto}
+.page p:first-child::first-letter{font:900 3.2em/.8 'Playfair Display',serif;float:left;padding:.08em .1em 0 0;color:var(--acc)}
+.fl{animation:fl .45s}.fr{animation:fr .45s}
+@keyframes fl{from{opacity:0;transform:translateX(40px) rotateY(-8deg)}}@keyframes fr{from{opacity:0;transform:translateX(-40px) rotateY(8deg)}}
+.s{cursor:pointer;border-radius:3px;transition:background .2s}.s:hover{background:rgba(201,151,58,.18)}.s.on{background:rgba(201,151,58,.4)}
+.ctl{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;z-index:4;font-size:14px}
+.ctl select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px;max-width:150px}
+.ctl label{display:flex;align-items:center;gap:5px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:var(--paper);border:2px solid var(--gold);border-radius:16px;padding:24px;max-width:520px;width:100%;animation:fl .3s}
+.card small{color:var(--acc);font-weight:600;letter-spacing:.08em;text-transform:uppercase}.card h3{font:700 20px/1.5 Lora,serif;margin:10px 0 16px}
+.opt,.chip{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:8px 0}
+.chip{display:inline-block;width:auto;margin:4px}.opt.ok,.chip.ok{background:#2f7d4f;color:#fff}.opt.no{background:#a33b3b;color:#fff}
+.ans{min-height:52px;border-bottom:2px dashed var(--gold);margin-bottom:8px;font-size:18px;padding:6px 0}
+.fb{margin-top:12px;font-weight:600}.row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.row a{color:var(--mut);cursor:pointer;font-size:13px}
+#toast{position:fixed;bottom:80px;left:50%;transform:translate(-50%,30px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;opacity:0;transition:.3s;z-index:20;pointer-events:none;max-width:90%}#toast.show{opacity:1;transform:translate(-50%,0)}
+</style></head><body>
+<header><span id="home">📖 MindForge</span><span id="xp"></span><button class="ib" id="tb" title="Change theme">◐ Theme</button></header>
+<main id="lib" class="view">
+ <section class="hero"><h1>Read any book. <em>Play every page.</em></h1>
+ <p>Upload a PDF, EPUB or text file. MindForge turns it into a reading room with a narrator you can speed up or slow down, a bookmark that remembers your page, and a quick game after each page.</p>
+ <label id="drop"><b>Choose a book</b> or drop it here<br><small>PDF · EPUB · TXT — stays private on this device</small><input type="file" id="file" accept=".pdf,.epub,.txt,.md" multiple hidden></label></section>
+ <div id="resume"></div><div id="grid"></div>
+</main>
+<main id="read" class="view" hidden>
+ <div class="top"><button class="ib" id="back">← Library</button><b id="rt"></b><span id="pn"></span></div>
+ <div class="barw"><div id="bar"></div></div>
+ <article id="page" class="page"></article>
+</main>
+<footer class="ctl" id="ctl" hidden>
+ <button class="ib" id="prev">◀ Prev</button><button class="btn" id="play">🔊 Listen</button><button class="ib" id="next">Next ▶</button>
+ <select id="spd" title="Speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select>
+ <select id="vc" title="Voice"></select>
+ <button class="ib" id="fm">A−</button><button class="ib" id="fp">A+</button>
+ <label><input type="checkbox" id="gm"> 🎮 Games</label>
+</footer>
+<div id="ov" hidden><div id="gc" class="card"></div></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),H=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let S={xp:0,streak:0,day:'',theme:'day',size:21,speed:1,voice:'',games:true,pos:{},cur:'',seeded:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('mf')||'{}'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('mf',JSON.stringify(S))}catch(e){}};
+/* ---------- storage (IndexedDB holds the books, so big files are fine) ---------- */
+const db=new Promise((ok,no)=>{const r=indexedDB.open('mindforge',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=no});
+const tx=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{const r=f(d.transaction('b',m).objectStore('b'));r.onsuccess=()=>ok(r.result);r.onerror=no})};
+const allB=()=>tx('readonly',s=>s.getAll()),getB=id=>tx('readonly',s=>s.get(id)),putB=b=>tx('readwrite',s=>s.put(b)),delB=id=>tx('readwrite',s=>s.delete(id));
+let tt;function toast(m,ms=3200){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms)}
+/* ---------- text -> pages ---------- */
+const sents=t=>t.match(/[^.!?\n]+(?:[.!?]+["'”’)\]]*|$)\s*/g)||[t];
+function chunk(p,max){const o=[];let c='';for(const s of sents(p)){if(c&&c.length+s.length>max*.6){o.push(c.trim());c=''}c+=s}if(c.trim())o.push(c.trim());return o}
+function paginate(txt,max=1100){if(!/\n\s*\n/.test(txt))txt=txt.replace(/\n/g,'\n\n');const pages=[];let cur='';
+ for(const p of txt.split(/\n\s*\n/).map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean))for(const part of p.length>max?chunk(p,max):[p]){if(cur&&cur.length+part.length>max){pages.push(cur);cur=''}cur+=(cur?'\n\n':'')+part}
+ if(cur)pages.push(cur);return pages}
+/* ---------- book importers ---------- */
+async function readPDF(buf,say){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await pdfjsLib.getDocument({data:buf}).promise,pages=[];
+ for(let i=1;i<=pdf.numPages;i++){if(i%10==0)say('Reading page '+i+' of '+pdf.numPages+'…');const c=await(await pdf.getPage(i)).getTextContent();
+  const t=c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').replace(/-\n(?=[a-z])/g,'').replace(/\s+/g,' ').trim();if(t.length>40)pages.push(t)}
+ return pages}
+async function readEPUB(buf){const z=await JSZip.loadAsync(buf),P=new DOMParser(),rd=async p=>P.parseFromString(await z.file(p).async('string'),'text/xml');
+ const op=(await rd('META-INF/container.xml')).querySelector('rootfile').getAttribute('full-path'),opf=await rd(op),dir=op.replace(/[^/]*$/,''),man={};
+ opf.querySelectorAll('manifest > item').forEach(i=>man[i.getAttribute('id')]=i.getAttribute('href'));let txt='';
+ for(const r of opf.querySelectorAll('spine > itemref')){const h=man[r.getAttribute('idref')],f=h&&z.file(decodeURIComponent(dir+h));if(!f)continue;
+  const d=P.parseFromString(await f.async('string'),'text/html');txt+=[...d.querySelectorAll('h1,h2,h3,p,li')].map(e=>e.textContent.trim()).filter(Boolean).join('\n\n')+'\n\n'}
+ const m=t=>opf.getElementsByTagName(t)[0]?.textContent;return{pages:paginate(txt),title:m('dc:title'),author:m('dc:creator')}}
+async function importFile(f){try{const ext=f.name.split('.').pop().toLowerCase();let title=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '),author='Your upload',pages;toast('Opening '+f.name+'…',9e4);
+ if(ext=='pdf')pages=await readPDF(await f.arrayBuffer(),m=>toast(m,9e4));
+ else if(ext=='epub'){const r=await readEPUB(await f.arrayBuffer());pages=r.pages;title=r.title||title;author=r.author||author}
+ else pages=paginate(await f.text());
+ if(!pages.length)return toast('No readable text found. Scanned (image-only) books need OCR first.',5000);
+ await putB({id:'b'+Date.now()+Math.random().toString(36).slice(2,5),title,author,pages,added:Date.now()});toast('Added “'+title+'” · '+pages.length+' pages');lib()}
+ catch(e){console.error(e);toast('Could not open that file. Try another format.')}}
+/* ---------- library ---------- */
+const hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%360;
+function cover(b){const h=hue(b.title),e=H('div','cover');e.style.background='linear-gradient(145deg,hsl('+h+' 45% 30%),hsl('+(h+40)%360+' 50% 16%))';e.append(H('i'),H('b','',b.title),H('span','',b.author));return e}
+const SAMPLE='Welcome to MindForge\n\nThis small sample book lets you try everything right away. Upload your own PDF, EPUB or text file from the library, and it becomes a real book with pages, a bookmark and a narrator. Tap any sentence to hear it read aloud from that point.\n\nGood readers rarely rush. They slow down when an idea feels important, and they pause to ask what the writer really means. Press the Listen button and change the speed whenever you like, because some books deserve a gentle pace while others are easy to enjoy faster.\n\nMemory grows stronger when you practise remembering. That is why a short game appears after every page you finish. The questions are made from the very words you just read, so each round quietly trains your attention and your recall.\n\nYour progress is saved automatically on this device. Close the tab, come back tomorrow, and the library will offer to continue exactly where you stopped. Keep a daily reading streak going and watch your level climb from Newcomer to Sage.';
+function show(v){stop();$('#lib').hidden=v!='lib';$('#read').hidden=v!='read';$('#ctl').hidden=v!='read'}
+async function lib(){show('lib');if(!S.seeded){S.seeded=1;sv();await putB({id:'sample',title:'Welcome to MindForge',author:'Sample book',pages:paginate(SAMPLE,620),added:Date.now()})}
+ const bs=(await allB()).sort((a,b)=>b.added-a.added),g=$('#grid'),r=$('#resume');g.innerHTML='';r.innerHTML='';
+ const c=bs.find(b=>b.id==S.cur);if(c){const d=H('div','res');d.append(H('span','','Continue “'+c.title+'” — page '+((S.pos[c.id]||0)+1)+' of '+c.pages.length));const b=H('button','btn','Resume reading');b.onclick=()=>openBook(c.id);d.append(b);r.append(d)}
+ bs.forEach(b=>{const k=H('div','bk'),cv=cover(b);cv.onclick=()=>openBook(b.id);const p=Math.round(((S.pos[b.id]||0)+1)/b.pages.length*100),m=H('div','meter');m.append(H('div'));m.firstChild.style.width=p+'%';
+  const f=H('div','mini');f.append(H('span','',b.pages.length+' pages · '+p+'%'));const x=H('a','','Remove');x.onclick=async()=>{if(confirm('Remove “'+b.title+'” from this device?')){await delB(b.id);delete S.pos[b.id];sv();lib()}};f.append(x);k.append(cv,m,f);g.append(k)})}
+/* ---------- reader ---------- */
+let B,P=0,SN=[],ci=0,spk=false,tok=0;
+async function openBook(id){B=await getB(id);if(!B)return;S.cur=id;P=Math.min(S.pos[id]||0,B.pages.length-1);sv();show('read');$('#rt').textContent=B.title;draw(0)}
+function draw(dir){stop();const t=B.pages[P],pg=$('#page');pg.className='page';void pg.offsetWidth;pg.className='page '+(dir>0?'fl':dir<0?'fr':'');pg.innerHTML='';SN=[];
+ let ps=t.split('\n\n');if(ps.length<2&&t.length>600)ps=chunk(t,1000);
+ ps.forEach(p=>{const el=H('p');sents(p).forEach(s=>{const sp=H('span','s',s),i=SN.push(sp)-1;sp.onclick=()=>speak(i);el.append(sp)});pg.append(el)});
+ $('#pn').textContent='Page '+(P+1)+' / '+B.pages.length;$('#bar').style.width=(P+1)/B.pages.length*100+'%';S.pos[B.id]=P;sv();scrollTo(0,0)}
+function go(d){const n=P+d;if(n<0)return;if(n>=B.pages.length){gain(50);toast('🏆 Book finished! +50 XP');return}
+ if(d>0){gain(5);const g=S.games&&mkGame(B.pages[P],P);if(g){stop();return showGame(g,()=>{P=n;draw(1)})}}P=n;draw(d)}
+/* XP, levels, streak */
+const LV=[[0,'Newcomer'],[100,'Page Turner'],[300,'Bookworm'],[700,'Scholar'],[1500,'Sage']];
+function gain(n){S.xp+=n;const d=new Date().toDateString();if(S.day!=d){S.streak=S.day==new Date(Date.now()-864e5).toDateString()?S.streak+1:1;S.day=d}sv();hud()}
+function hud(){const l=[...LV].reverse().find(x=>S.xp>=x[0]);$('#xp').textContent='⚡ '+S.xp+' XP · '+l[1]+' · 🔥 '+S.streak+'d'}
+/* ---------- narrator ---------- */
+let V=[];function voices(){if(!window.speechSynthesis)return;V=speechSynthesis.getVoices();const s=$('#vc');s.innerHTML='<option value="">Default voice</option>';V.filter(v=>/^en/i.test(v.lang)).forEach(v=>{const o=H('option','',v.name);o.value=v.voiceURI;s.append(o)});s.value=S.voice}
+function speak(i){if(!window.speechSynthesis)return toast('Audio is not supported in this browser.');speechSynthesis.cancel();const my=++tok;spk=true;ci=i;ui();const t=SN[i];
+ if(!t){spk=false;ui();if(P<B.pages.length-1){P++;draw(1);setTimeout(()=>speak(0),500)}return}
+ SN.forEach(x=>x.classList.remove('on'));t.classList.add('on');t.scrollIntoView({block:'center',behavior:'smooth'});
+ const u=new SpeechSynthesisUtterance(t.textContent);u.rate=S.speed;const v=V.find(v=>v.voiceURI==S.voice);if(v)u.voice=v;
+ u.onend=()=>{if(my==tok)speak(i+1)};u.onerror=()=>{if(my==tok){spk=false;ui()}};speechSynthesis.speak(u)}
+function stop(){tok++;spk=false;if(window.speechSynthesis)speechSynthesis.cancel();SN.forEach(x=>x.classList.remove('on'));ui()}
+const ui=()=>{$('#play').textContent=spk?'⏸ Pause':'🔊 Listen'};
+/* ---------- page games (built from the page you just read) ---------- */
+const STOP=new Set('about after again also because before being could every first from have into just like many more most much only other over said some such than that their them then there these they this those through very were what when where which while with would your will been has had was are the and for not but you all can her his its our out she who how'.split(' '));
+const pick=a=>a[Math.random()*a.length|0],shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const cw=s=>(s.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(w=>!STOP.has(w));
+function mkGame(t,i){const ss=sents(t).map(s=>s.trim()).filter(s=>s.split(' ').length>=6&&s.length<260),words=[...new Set(cw(t))];if(!ss.length)return null;
+ const kinds=[()=>{const s=pick(ss),c=cw(s);if(!c.length||words.length<4)return;const w=pick(c);return{t:'Fill the Blank',q:s.replace(new RegExp('\\b'+w+'\\b','i'),'_____'),opts:shuf([w,...shuf(words.filter(x=>x!=w)).slice(0,3)]),ans:w}},
+ ()=>{const s=pick(ss),c=cw(s),alt=c.length&&words.length>3&&Math.random()<.5;if(!alt)return{t:'Real or Altered?',q:s,sub:'Is this sentence exactly as written on the page?',opts:['Real','Altered'],ans:'Real'};
+  const w=pick(c);return{t:'Real or Altered?',q:s.replace(new RegExp('\\b'+w+'\\b','i'),pick(words.filter(x=>x!=w))),sub:'Is this sentence exactly as written on the page?',opts:['Real','Altered'],ans:'Altered'}},
+ ()=>{const s=pick(ss).split(' ').slice(0,8);return s.length>=5?{t:'Word Order',sub:'Tap the words in the original order.',order:s}:0}];
+ for(let k=0;k<3;k++){const g=kinds[(i+k)%3]();if(g)return g}return null}
+function showGame(g,done){const o=$('#ov'),c=$('#gc');o.hidden=false;c.innerHTML='';c.append(H('small','',g.t+' · after page '+(P+1)),H('h3','',g.q||g.sub));if(g.q&&g.sub)c.append(H('div','',g.sub));
+ const fb=H('div','fb'),row=H('div','row'),sk=H('a','','Skip game'),nx=H('button','btn','Continue →');let over=0;
+ const close=()=>{o.hidden=true;done()};sk.onclick=close;nx.onclick=close;
+ const end=ok=>{if(over)return;over=1;if(ok){gain(10);fb.textContent='🎉 Correct! +10 XP'}else{gain(2);fb.textContent='Not quite'+(g.ans?' — it was “'+g.ans+'”':'')+'. +2 XP for trying'}row.replaceChildren(nx)};
+ if(g.opts)g.opts.forEach(x=>{const b=H('button','opt',x);b.onclick=()=>{if(over)return;b.classList.add(x==g.ans?'ok':'no');end(x==g.ans)};c.append(b)});
+ else{const ans=H('div','ans'),bank=H('div'),got=[],un=H('a','','↺ Undo');const draw=()=>ans.textContent=got.join(' ');
+  shuf(g.order.map((w,k)=>({w,k}))).forEach(ch=>{const b=H('button','chip',ch.w);b.onclick=()=>{if(over)return;b.hidden=true;got.push(ch.w);ch.b=b;ch.n=got.length;draw();if(got.length==g.order.length)end(got.join(' ')==g.order.join(' '))};ch.el=b;bank.append(b)});
+  un.onclick=()=>{if(over||!got.length)return;got.pop();bank.querySelectorAll('.chip[hidden]').forEach(b=>b.hidden=false);draw();const keep=[...got];got.length=0;keep.forEach(w=>{const b=[...bank.children].find(x=>!x.hidden&&x.textContent==w);if(b){b.hidden=true;got.push(w)}});draw()};
+  c.append(ans,bank,un)}
+ row.append(sk);c.append(fb,row)}
+/* ---------- wiring ---------- */
+$('#file').onchange=async e=>{for(const f of e.target.files)await importFile(f);e.target.value=''};
+const dz=$('#drop');['dragover','dragenter'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('over')}));['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',async e=>{for(const f of e.dataTransfer.files)await importFile(f)});
+$('#home').onclick=$('#back').onclick=lib;$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+$('#play').onclick=()=>spk?stop():speak(ci>=SN.length?0:ci);
+$('#spd').onchange=e=>{S.speed=+e.target.value;sv();if(spk)speak(ci)};
+$('#vc').onchange=e=>{S.voice=e.target.value;sv();if(spk)speak(ci)};
+const fs=d=>{S.size=Math.max(15,Math.min(34,S.size+d));document.documentElement.style.setProperty('--fs',S.size+'px');sv()};$('#fm').onclick=()=>fs(-2);$('#fp').onclick=()=>fs(2);
+$('#gm').onchange=e=>{S.games=e.target.checked;sv()};
+const th=()=>document.documentElement.dataset.t=S.theme;$('#tb').onclick=()=>{S.theme={day:'sepia',sepia:'night',night:'day'}[S.theme];th();sv()};
+document.onkeydown=e=>{if($('#read').hidden||!$('#ov').hidden)return;if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1);if(e.key==' '&&e.target==document.body){e.preventDefault();$('#play').click()}};
+if(window.speechSynthesis){voices();speechSynthesis.onvoiceschanged=voices}
+th();fs(0);hud();$('#spd').value=S.speed;$('#gm').checked=S.games;lib();
+</script></body></html>
