@@ -189,9 +189,10 @@ function showGame(g,done){const o=$('#ov'),c=$('#gc');o.hidden=false;c.innerHTML
 let pickedText='',pickedPage=0;
 function paintMarks(){
  const list=(S.marks||[]).filter(m=>m.book===B.id&&m.page===P);
- SN.forEach(sp=>{const raw=sp.textContent,match=list.find(m=>m.text&&raw.includes(m.text));if(!match)return;const at=raw.indexOf(match.text),node=sp.firstChild;if(at<0||!node||node.nodeType!==3)return;
-  const tag=document.createElement('mark');tag.className=match.kind==='important'?'mf-important':'mf-highlight';tag.textContent=match.text;if(match.note)tag.title=match.note;
-  sp.replaceChildren(document.createTextNode(raw.slice(0,at)),tag,document.createTextNode(raw.slice(at+match.text.length)));
+ SN.forEach(sp=>{const raw=sp.textContent,found=list.map(m=>({m,at:m.text?raw.indexOf(m.text):-1})).filter(x=>x.at>=0).sort((a,b)=>a.at-b.at);if(!found.length)return;
+  const frag=document.createDocumentFragment();let cursor=0;
+  found.forEach(({m,at})=>{if(at<cursor)return;frag.append(document.createTextNode(raw.slice(cursor,at)));const tag=document.createElement('mark');tag.className=m.kind==='important'?'mf-important':'mf-highlight';tag.textContent=m.text;if(m.note)tag.title=m.note;frag.append(tag);cursor=at+m.text.length});
+  frag.append(document.createTextNode(raw.slice(cursor)));sp.replaceChildren(frag);
  });
 }
 function showSelectionTools(){const sel=window.getSelection(),text=sel?sel.toString().trim():'';if(text.length<2||$('#read').hidden){$('#seltools').hidden=true;return}pickedText=text;pickedPage=P;$('#seltools').hidden=false}
