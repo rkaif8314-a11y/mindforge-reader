@@ -51,6 +51,24 @@ h1{font:900 clamp(28px,5vw,46px)/1.1 'Playfair Display',serif;margin:0 0 12px}h1
 .ans{min-height:52px;border-bottom:2px dashed var(--gold);margin-bottom:8px;font-size:18px;padding:6px 0}
 .fb{margin-top:12px;font-weight:600}.row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.row a{color:var(--mut);cursor:pointer;font-size:13px}
 #toast{position:fixed;bottom:80px;left:50%;transform:translate(-50%,30px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;opacity:0;transition:.3s;z-index:20;pointer-events:none;max-width:90%}#toast.show{opacity:1;transform:translate(-50%,0)}
+
+#read{max-width:1050px;padding-top:18px}#page{position:relative;max-width:850px;margin:18px auto 110px;transform-origin:center;touch-action:pan-y;user-select:text}
+#page.flip-next{animation:pageNext .38s cubic-bezier(.2,.7,.2,1)}#page.flip-prev{animation:pagePrev .38s cubic-bezier(.2,.7,.2,1)}
+@keyframes pageNext{0%{opacity:.35;transform:perspective(1200px) rotateY(-9deg) translateX(34px)}100%{opacity:1;transform:perspective(1200px) rotateY(0) translateX(0)}}
+@keyframes pagePrev{0%{opacity:.35;transform:perspective(1200px) rotateY(9deg) translateX(-34px)}100%{opacity:1;transform:perspective(1200px) rotateY(0) translateX(0)}}
+.reader-tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px auto;max-width:900px}
+.reader-tools input{width:76px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.reader-tools button,.toolbtn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 11px}
+#seltools{position:fixed;z-index:30;left:50%;bottom:88px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--paper);border:1px solid var(--gold);box-shadow:0 8px 30px #0003;border-radius:14px;padding:8px;max-width:95vw}
+#seltools button{border:0;border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+mark.mf-highlight{background:#ffe28a;color:#241b10;border-radius:3px}mark.mf-important{background:#ffc0c7;color:#45131a;border-bottom:2px solid #b52d42;border-radius:3px}
+.annotation-note{border-left:3px solid var(--gold);padding:8px 12px;margin:8px 0;background:var(--card);border-radius:0 8px 8px 0}
+#panel{position:fixed;inset:0;background:#0009;z-index:25;display:flex;align-items:center;justify-content:center;padding:14px}#panel .card{max-height:82vh;overflow:auto}
+#results{max-height:48vh;overflow:auto}.result{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);padding:10px;border-radius:9px;margin:7px 0;color:var(--ink)}
+body.focus-mode header,body.focus-mode .top,body.focus-mode .barw,body.focus-mode .ctl{opacity:0;pointer-events:none;transition:opacity .2s}
+body.focus-mode #page{margin-top:5vh;max-width:900px;min-height:82vh}
+#focusExit{position:fixed;right:16px;top:16px;z-index:35;display:none}body.focus-mode #focusExit{display:block}
+@media(max-width:600px){#page{padding:25px 22px;min-height:68vh;margin:10px auto 120px;font-size:var(--fs,19px)}.ctl{gap:6px;padding:8px 5px}.ctl select{max-width:95px}.reader-tools{gap:5px}.reader-tools button{padding:7px 9px}}
 </style></head><body>
 <header><span id="home">📖 MindForge</span><span id="xp"></span><button class="ib" id="tb" title="Change theme">◐ Theme</button></header>
 <main id="lib" class="view">
@@ -62,6 +80,7 @@ h1{font:900 clamp(28px,5vw,46px)/1.1 'Playfair Display',serif;margin:0 0 12px}h1
 <main id="read" class="view" hidden>
  <div class="top"><button class="ib" id="back">← Library</button><b id="rt"></b><span id="pn"></span></div>
  <div class="barw"><div id="bar"></div></div>
+ <div class="reader-tools"><input id="jumpInput" type="number" min="1" value="1" aria-label="Page number"><span id="pageTotal">/ 1</span><button id="jumpBtn">Go to page</button><button id="searchBtn">⌕ Find</button><button id="marksBtn">✦ My notes</button><button id="bookmarkBtn">☆ Bookmark</button><button id="focusBtn">◉ Focus mode</button></div>
  <article id="page" class="page"></article>
 </main>
 <footer class="ctl" id="ctl" hidden>
@@ -69,12 +88,15 @@ h1{font:900 clamp(28px,5vw,46px)/1.1 'Playfair Display',serif;margin:0 0 12px}h1
  <select id="spd" title="Speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select>
  <select id="vc" title="Voice"></select>
  <button class="ib" id="fm">A−</button><button class="ib" id="fp">A+</button>
- <label><input type="checkbox" id="gm"> 🎮 Games</label>
+ 
 </footer>
-<div id="ov" hidden><div id="gc" class="card"></div></div><div id="toast"></div>
+<div id="ov" hidden><div id="gc" class="card"></div></div>
+<div id="seltools" hidden><button data-act="highlight">🟨 Highlight</button><button data-act="important">📌 Important</button><button data-act="note">📝 Note</button><button data-act="web">🌐 Web search</button><button data-act="erase">⌫ Erase mark</button></div>
+<div id="panel" hidden><div class="card"><div class="row"><b id="panelTitle">Find in book</b><button class="ib" id="panelClose">✕</button></div><div id="panelBody"></div></div></div>
+<button class="toolbtn" id="focusExit">Exit focus ✕</button><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),H=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-let S={xp:0,streak:0,day:'',theme:'day',size:21,speed:1,voice:'',games:true,pos:{},cur:'',seeded:0};
+let S={xp:0,streak:0,day:'',theme:'day',size:21,speed:1,voice:'',games:false,pos:{},cur:'',seeded:0,marks:[],bookmarks:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mf')||'{}'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('mf',JSON.stringify(S))}catch(e){}};
 /* ---------- storage (IndexedDB holds the books, so big files are fine) ---------- */
@@ -120,12 +142,15 @@ async function lib(){show('lib');if(!S.seeded){S.seeded=1;sv();await putB({id:'s
 /* ---------- reader ---------- */
 let B,P=0,SN=[],ci=0,spk=false,tok=0;
 async function openBook(id){B=await getB(id);if(!B)return;S.cur=id;P=Math.min(S.pos[id]||0,B.pages.length-1);sv();show('read');$('#rt').textContent=B.title;draw(0)}
-function draw(dir){stop();const t=B.pages[P],pg=$('#page');pg.className='page';void pg.offsetWidth;pg.className='page '+(dir>0?'fl':dir<0?'fr':'');pg.innerHTML='';SN=[];
+function draw(dir){stop();const t=B.pages[P],pg=$('#page');pg.className='page';void pg.offsetWidth;pg.className='page '+(dir>0?'flip-next':dir<0?'flip-prev':'');pg.innerHTML='';SN=[];
  let ps=t.split('\n\n');if(ps.length<2&&t.length>600)ps=chunk(t,1000);
  ps.forEach(p=>{const el=H('p');sents(p).forEach(s=>{const sp=H('span','s',s),i=SN.push(sp)-1;sp.onclick=()=>speak(i);el.append(sp)});pg.append(el)});
- $('#pn').textContent='Page '+(P+1)+' / '+B.pages.length;$('#bar').style.width=(P+1)/B.pages.length*100+'%';S.pos[B.id]=P;sv();scrollTo(0,0)}
+ paintMarks();
+ $('#pn').textContent='Page '+(P+1)+' / '+B.pages.length;
+ $('#jumpInput').value=P+1;$('#jumpInput').max=B.pages.length;$('#pageTotal').textContent='/ '+B.pages.length;
+ $('#bookmarkBtn').textContent=(S.bookmarks[B.id]||[]).includes(P)?'★ Bookmarked':'☆ Bookmark';$('#bar').style.width=(P+1)/B.pages.length*100+'%';S.pos[B.id]=P;sv();scrollTo(0,0)}
 function go(d){const n=P+d;if(n<0)return;if(n>=B.pages.length){gain(50);toast('🏆 Book finished! +50 XP');return}
- if(d>0){gain(5);const g=S.games&&mkGame(B.pages[P],P);if(g){stop();return showGame(g,()=>{P=n;draw(1)})}}P=n;draw(d)}
+ if(d>0)gain(5);P=n;draw(d)}
 /* XP, levels, streak */
 const LV=[[0,'Newcomer'],[100,'Page Turner'],[300,'Bookworm'],[700,'Scholar'],[1500,'Sage']];
 function gain(n){S.xp+=n;const d=new Date().toDateString();if(S.day!=d){S.streak=S.day==new Date(Date.now()-864e5).toDateString()?S.streak+1:1;S.day=d}sv();hud()}
@@ -159,6 +184,48 @@ function showGame(g,done){const o=$('#ov'),c=$('#gc');o.hidden=false;c.innerHTML
   un.onclick=()=>{if(over||!got.length)return;got.pop();bank.querySelectorAll('.chip[hidden]').forEach(b=>b.hidden=false);draw();const keep=[...got];got.length=0;keep.forEach(w=>{const b=[...bank.children].find(x=>!x.hidden&&x.textContent==w);if(b){b.hidden=true;got.push(w)}});draw()};
   c.append(ans,bank,un)}
  row.append(sk);c.append(fb,row)}
+
+/* ---------- navigation, study marks and immersive controls ---------- */
+let pickedText='',pickedPage=0;
+function paintMarks(){
+ const list=(S.marks||[]).filter(m=>m.book===B.id&&m.page===P);
+ SN.forEach(sp=>{const raw=sp.textContent,found=list.map(m=>({m,at:m.text?raw.indexOf(m.text):-1})).filter(x=>x.at>=0).sort((a,b)=>a.at-b.at);if(!found.length)return;
+  const frag=document.createDocumentFragment();let cursor=0;
+  found.forEach(({m,at})=>{if(at<cursor)return;frag.append(document.createTextNode(raw.slice(cursor,at)));const tag=document.createElement('mark');tag.className=m.kind==='important'?'mf-important':'mf-highlight';tag.textContent=m.text;if(m.note)tag.title=m.note;frag.append(tag);cursor=at+m.text.length});
+  frag.append(document.createTextNode(raw.slice(cursor)));sp.replaceChildren(frag);
+ });
+}
+function showSelectionTools(){const sel=window.getSelection(),text=sel?sel.toString().trim():'';if(text.length<2||$('#read').hidden){$('#seltools').hidden=true;return}pickedText=text;pickedPage=P;$('#seltools').hidden=false}
+document.addEventListener('mouseup',()=>setTimeout(showSelectionTools,30));
+document.addEventListener('selectionchange',()=>setTimeout(showSelectionTools,100));
+document.addEventListener('touchend',()=>setTimeout(showSelectionTools,80),{passive:true});
+$('#seltools').addEventListener('mousedown',e=>e.preventDefault());
+$('#seltools').addEventListener('click',e=>{
+ const act=e.target.dataset.act;if(!act||!pickedText)return;
+ if(act==='web'){window.open('https://www.google.com/search?q='+encodeURIComponent(pickedText),'_blank','noopener');$('#seltools').hidden=true;return}
+ if(act==='erase'){S.marks=(S.marks||[]).filter(m=>!(m.book===B.id&&m.page===pickedPage&&m.text===pickedText));sv();draw(0);$('#seltools').hidden=true;toast('Saved mark erased');return}
+ let note='';if(act==='note'){note=prompt('Add a note for this passage:','');if(note===null)return}
+ S.marks=S.marks||[];S.marks=S.marks.filter(m=>!(m.book===B.id&&m.page===pickedPage&&m.text===pickedText));
+ S.marks.push({id:Date.now()+Math.random(),book:B.id,page:pickedPage,text:pickedText,kind:act==='important'?'important':act==='note'?'note':'highlight',note});
+ sv();draw(0);$('#seltools').hidden=true;window.getSelection()?.removeAllRanges();toast(act==='important'?'Marked as important':act==='note'?'Note saved':'Highlight saved');
+});
+function openPanel(title,body){$('#panelTitle').textContent=title;$('#panelBody').replaceChildren(body);$('#panel').hidden=false}
+$('#panelClose').onclick=()=>$('#panel').hidden=true;
+$('#jumpBtn').onclick=()=>{const n=Number($('#jumpInput').value);if(!Number.isInteger(n)||n<1||n>B.pages.length)return toast('Enter a page from 1 to '+B.pages.length);P=n-1;draw(0)};
+$('#jumpInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#jumpBtn').click()});
+$('#searchBtn').onclick=()=>{const wrap=H('div'),input=H('input');input.placeholder='Search words or phrases in this book…';input.style.cssText='width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)';const results=H('div');results.id='results';
+ const run=()=>{results.replaceChildren();const q=input.value.trim().toLowerCase();if(!q)return;B.pages.forEach((p,i)=>{const at=p.toLowerCase().indexOf(q);if(at<0)return;const b=H('button','result');b.textContent='Page '+(i+1)+' — '+p.slice(Math.max(0,at-65),Math.min(p.length,at+q.length+100));b.onclick=()=>{$('#panel').hidden=true;P=i;draw(0)};results.append(b)});if(!results.children.length)results.textContent='No matches found.'};
+ input.addEventListener('input',run);wrap.append(input,results);openPanel('Find in '+B.title,wrap);input.focus()};
+$('#marksBtn').onclick=()=>{const wrap=H('div'),list=(S.marks||[]).filter(m=>m.book===B.id),bms=S.bookmarks&&S.bookmarks[B.id]||[];
+ const bh=H('h3','','Bookmarks');wrap.append(bh);if(!bms.length)wrap.append(H('p','','No bookmarked pages yet.'));
+ bms.forEach(n=>{const go=H('button','result','★ Page '+(n+1)+' — Open bookmark');go.onclick=()=>{$('#panel').hidden=true;P=n;draw(0)};wrap.append(go)});
+ wrap.append(H('h3','','Highlights & notes'));if(!list.length)wrap.append(H('p','','No highlights or notes yet. Select a passage while reading to save one.'));
+ list.sort((a,b)=>(a.kind==='important'?-1:0)-(b.kind==='important'?-1:0)).forEach(m=>{const row=H('div','annotation-note'),go=H('button','result');go.textContent='Page '+(m.page+1)+' · '+(m.kind==='important'?'📌 Important':m.kind==='note'?'📝 Note':'🟨 Highlight')+' — '+m.text;go.onclick=()=>{$('#panel').hidden=true;P=m.page;draw(0)};row.append(go);if(m.note)row.append(H('p','',m.note));const del=H('button','toolbtn','Erase');del.onclick=()=>{S.marks=S.marks.filter(x=>x.id!==m.id);sv();$('#panel').hidden=true;draw(0);toast('Mark erased')};row.append(del);wrap.append(row)});openPanel('Your reading workspace',wrap)};
+$('#bookmarkBtn').onclick=()=>{S.bookmarks=S.bookmarks||{};const a=S.bookmarks[B.id]||[],i=a.indexOf(P);if(i>=0)a.splice(i,1);else a.push(P);S.bookmarks[B.id]=a.sort((x,y)=>x-y);sv();$('#bookmarkBtn').textContent=a.includes(P)?'★ Bookmarked':'☆ Bookmark';toast(i>=0?'Bookmark removed':'Page bookmarked')};
+$('#focusBtn').onclick=()=>document.body.classList.add('focus-mode');$('#focusExit').onclick=()=>document.body.classList.remove('focus-mode');
+let touchX=0,touchY=0;$('#page').addEventListener('touchstart',e=>{if(e.touches.length!==1)return;touchX=e.touches[0].clientX;touchY=e.touches[0].clientY},{passive:true});
+$('#page').addEventListener('touchend',e=>{if(!touchX)return;const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;touchX=0;if(Math.abs(dx)>65&&Math.abs(dy)<85){if(window.getSelection()?.toString())return;go(dx<0?1:-1)}},{passive:true});
+
 /* ---------- wiring ---------- */
 $('#file').onchange=async e=>{for(const f of e.target.files)await importFile(f);e.target.value=''};
 const dz=$('#drop');['dragover','dragenter'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('over')}));['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('over')}));
@@ -168,9 +235,9 @@ $('#play').onclick=()=>spk?stop():speak(ci>=SN.length?0:ci);
 $('#spd').onchange=e=>{S.speed=+e.target.value;sv();if(spk)speak(ci)};
 $('#vc').onchange=e=>{S.voice=e.target.value;sv();if(spk)speak(ci)};
 const fs=d=>{S.size=Math.max(15,Math.min(34,S.size+d));document.documentElement.style.setProperty('--fs',S.size+'px');sv()};$('#fm').onclick=()=>fs(-2);$('#fp').onclick=()=>fs(2);
-$('#gm').onchange=e=>{S.games=e.target.checked;sv()};
+
 const th=()=>document.documentElement.dataset.t=S.theme;$('#tb').onclick=()=>{S.theme={day:'sepia',sepia:'night',night:'day'}[S.theme];th();sv()};
-document.onkeydown=e=>{if($('#read').hidden||!$('#ov').hidden)return;if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1);if(e.key==' '&&e.target==document.body){e.preventDefault();$('#play').click()}};
+document.onkeydown=e=>{if($('#read').hidden||!$('#ov').hidden||!$('#panel').hidden)return;if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1);if(e.key==' '&&e.target==document.body){e.preventDefault();$('#play').click()}if(e.key=='Escape')document.body.classList.remove('focus-mode')};
 if(window.speechSynthesis){voices();speechSynthesis.onvoiceschanged=voices}
 th();fs(0);hud();$('#spd').value=S.speed;$('#gm').checked=S.games;lib();
 </script></body></html>
