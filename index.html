@@ -197,6 +197,7 @@ function paintMarks(){
 }
 function showSelectionTools(){const sel=window.getSelection(),text=sel?sel.toString().trim():'';if(text.length<2||$('#read').hidden){$('#seltools').hidden=true;return}pickedText=text;pickedPage=P;$('#seltools').hidden=false}
 document.addEventListener('mouseup',()=>setTimeout(showSelectionTools,30));
+document.addEventListener('selectionchange',()=>setTimeout(showSelectionTools,100));
 document.addEventListener('touchend',()=>setTimeout(showSelectionTools,80),{passive:true});
 $('#seltools').addEventListener('mousedown',e=>e.preventDefault());
 $('#seltools').addEventListener('click',e=>{
@@ -215,8 +216,11 @@ $('#jumpInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#jumpBtn').
 $('#searchBtn').onclick=()=>{const wrap=H('div'),input=H('input');input.placeholder='Search words or phrases in this book…';input.style.cssText='width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)';const results=H('div');results.id='results';
  const run=()=>{results.replaceChildren();const q=input.value.trim().toLowerCase();if(!q)return;B.pages.forEach((p,i)=>{const at=p.toLowerCase().indexOf(q);if(at<0)return;const b=H('button','result');b.textContent='Page '+(i+1)+' — '+p.slice(Math.max(0,at-65),Math.min(p.length,at+q.length+100));b.onclick=()=>{$('#panel').hidden=true;P=i;draw(0)};results.append(b)});if(!results.children.length)results.textContent='No matches found.'};
  input.addEventListener('input',run);wrap.append(input,results);openPanel('Find in '+B.title,wrap);input.focus()};
-$('#marksBtn').onclick=()=>{const wrap=H('div'),list=(S.marks||[]).filter(m=>m.book===B.id);if(!list.length)wrap.textContent='No highlights or notes yet. Select a passage while reading to save one.';
- list.forEach(m=>{const row=H('div','annotation-note'),go=H('button','result');go.textContent='Page '+(m.page+1)+' · '+(m.kind==='important'?'📌 Important':m.kind==='note'?'📝 Note':'🟨 Highlight')+' — '+m.text;go.onclick=()=>{$('#panel').hidden=true;P=m.page;draw(0)};row.append(go);if(m.note)row.append(H('p','',m.note));const del=H('button','toolbtn','Erase');del.onclick=()=>{S.marks=S.marks.filter(x=>x.id!==m.id);sv();$('#panel').hidden=true;draw(0);toast('Mark erased')};row.append(del);wrap.append(row)});openPanel('Your highlights & notes',wrap)};
+$('#marksBtn').onclick=()=>{const wrap=H('div'),list=(S.marks||[]).filter(m=>m.book===B.id),bms=S.bookmarks&&S.bookmarks[B.id]||[];
+ const bh=H('h3','','Bookmarks');wrap.append(bh);if(!bms.length)wrap.append(H('p','','No bookmarked pages yet.'));
+ bms.forEach(n=>{const go=H('button','result','★ Page '+(n+1)+' — Open bookmark');go.onclick=()=>{$('#panel').hidden=true;P=n;draw(0)};wrap.append(go)});
+ wrap.append(H('h3','','Highlights & notes'));if(!list.length)wrap.append(H('p','','No highlights or notes yet. Select a passage while reading to save one.'));
+ list.sort((a,b)=>(a.kind==='important'?-1:0)-(b.kind==='important'?-1:0)).forEach(m=>{const row=H('div','annotation-note'),go=H('button','result');go.textContent='Page '+(m.page+1)+' · '+(m.kind==='important'?'📌 Important':m.kind==='note'?'📝 Note':'🟨 Highlight')+' — '+m.text;go.onclick=()=>{$('#panel').hidden=true;P=m.page;draw(0)};row.append(go);if(m.note)row.append(H('p','',m.note));const del=H('button','toolbtn','Erase');del.onclick=()=>{S.marks=S.marks.filter(x=>x.id!==m.id);sv();$('#panel').hidden=true;draw(0);toast('Mark erased')};row.append(del);wrap.append(row)});openPanel('Your reading workspace',wrap)};
 $('#bookmarkBtn').onclick=()=>{S.bookmarks=S.bookmarks||{};const a=S.bookmarks[B.id]||[],i=a.indexOf(P);if(i>=0)a.splice(i,1);else a.push(P);S.bookmarks[B.id]=a.sort((x,y)=>x-y);sv();$('#bookmarkBtn').textContent=a.includes(P)?'★ Bookmarked':'☆ Bookmark';toast(i>=0?'Bookmark removed':'Page bookmarked')};
 $('#focusBtn').onclick=()=>document.body.classList.add('focus-mode');$('#focusExit').onclick=()=>document.body.classList.remove('focus-mode');
 let touchX=0,touchY=0;$('#page').addEventListener('touchstart',e=>{if(e.touches.length!==1)return;touchX=e.touches[0].clientX;touchY=e.touches[0].clientY},{passive:true});
